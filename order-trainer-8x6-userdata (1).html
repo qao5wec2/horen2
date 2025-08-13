@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Order Trainer – 8×6 (Editable)</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e293b; --card:#0b1220; --glass:rgba(255,255,255,0.06);
+    --bd:rgba(255,255,255,0.12); --txt:#e5e7eb; --muted:#94a3b8;
+    --accent:#8b5cf6; --accent2:#22d3ee; --ok:#22c55e; --bad:#ef4444;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--txt);
+    background: radial-gradient(1200px 800px at 20% -10%, #172554 0%, transparent 60%),
+                radial-gradient(900px 600px at 120% 10%, #0ea5e9 0%, transparent 50%),
+                linear-gradient(160deg,var(--bg1),var(--bg2)); overflow-x:hidden;}
+  .watermark{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:0;opacity:0.06;
+    font-weight:900;font-size:min(8vw,64px);letter-spacing:.2em;color:#fff;text-transform:uppercase;text-align:center;filter:blur(0.2px);}
+  .watermark span{background:linear-gradient(90deg,#fff,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .container{position:relative;z-index:1;max-width:1250px;margin:24px auto;padding:0 16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px 0}
+  button{border:1px solid var(--bd);background:linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02));color:var(--txt);
+    border-radius:14px;padding:10px 14px;font-size:14px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.08);
+    transition:transform .15s ease,box-shadow .2s ease,border-color .2s ease;backdrop-filter:blur(6px)}
+  button:hover{transform:translateY(-2px);border-color:#c7d2fe;}
+  .primary{background:linear-gradient(180deg,rgba(139,92,246,0.35),rgba(34,211,238,0.18));border-color:#c084fc}
+  .danger{background:linear-gradient(180deg,rgba(239,68,68,0.3),rgba(239,68,68,0.08));border-color:#fca5a5}
+  .ghost{background:linear-gradient(180deg,rgba(148,163,184,0.18),rgba(148,163,184,0.05));}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+  .box{position:relative;border:1px solid var(--bd);background:linear-gradient(160deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));
+    border-radius:20px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,0.35);transform-style:preserve-3d;perspective:800px;overflow:hidden}
+  .box::before,.box::after{content:"";position:absolute;inset:auto -40% -60% auto;width:180px;height:180px;
+    background:radial-gradient(closest-side,rgba(139,92,246,0.25),transparent);transform:rotate(25deg)}
+  .box::after{inset:auto auto -70% -40%;background:radial-gradient(closest-side,rgba(34,211,238,0.25),transparent)}
+  .title{font-weight:900;font-size:16px;letter-spacing:.5px;margin-bottom:10px;color:#e9d5ff;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .list{display:flex;flex-direction:column;gap:8px;min-height:160px}
+  .item{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:14px;padding:10px 12px;background:rgba(2,6,23,0.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04),0 8px 18px rgba(0,0,0,0.25);cursor:grab;transition:transform .12s ease,border-color .2s ease,background .2s ease}
+  .item:hover{transform:translateZ(6px) translateY(-2px);border-color:#7dd3fc;background:rgba(2,6,23,0.75)}
+  .idx{width:26px;text-align:center;color:var(--muted);font-size:12px}
+  .correct{border-color:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,0.25) inset,0 8px 18px rgba(0,0,0,0.25)}
+  .incorrect{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,0.22) inset,0 8px 18px rgba(0,0,0,0.25)}
+  .dragging{opacity:.6;transform:scale(.98) rotate(-1deg)}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:5}
+  .modal.open{display:flex}
+  .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(2px)}
+  .modal-card{position:relative;max-height:88vh;overflow:auto;width:min(1100px,94vw);background:rgba(15,23,42,0.95);border:1px solid var(--bd);
+    border-radius:18px;padding:16px;box-shadow:0 30px 80px rgba(0,0,0,0.5)}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .modal-title{font-size:18px;font-weight:800;letter-spacing:.5px}
+  .editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .editor-box{border:1px solid var(--bd);border-radius:14px;padding:12px;background:rgba(2,6,23,0.6)}
+  .editor-box h3{margin:0 0 8px 0;font-size:14px;color:#c4b5fd}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  label{font-size:12px;color:var(--muted)}
+  input[type="text"],textarea{background:rgba(2,6,23,0.8);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;color:var(--txt);font-size:14px;outline:none}
+  textarea{min-height:96px;resize:vertical}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .floaters{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .sq{position:absolute;width:14px;height:14px;background:linear-gradient(45deg,var(--accent),var(--accent2));opacity:.12;
+    animation:drift 16s linear infinite;border-radius:4px;filter:blur(.2px)}
+  .sq:nth-child(2){width:10px;height:10px;left:15%;top:80%;animation-duration:19s}
+  .sq:nth-child(3){width:12px;height:12px;left:70%;top:75%;animation-duration:21s}
+  .sq:nth-child(4){width:16px;height:16px;left:85%;top:20%;animation-duration:18s}
+  .sq:nth-child(5){width:11px;height:11px;left:5%;top:30%;animation-duration:23s}
+  @keyframes drift{0%{transform:translateY(0) translateX(0) rotate(0deg)}50%{transform:translateY(-40px) translateX(10px) rotate(10deg)}100%{transform:translateY(0) translateX(0) rotate(0deg)}}
+</style>
+</head>
+<body>
+<div class="watermark"><span id="wmText">MADE BY DR MOHAMED ELSHAHAWY</span></div>
+<div class="floaters"><div class="sq"></div><div class="sq"></div><div class="sq"></div><div class="sq"></div><div class="sq"></div></div>
+
+<div class="container">
+  <header>
+    <h1 id="mainTitle">Order Trainer – 8×6</h1>
+    <div class="sub">🔀 Shuffle / ✅ Check / ↻ Reset تعمل على جميع الصناديق • ✏️ Edit يفتح محرّر (OSJ/JSON)</div>
+  </header>
+
+  <div class="controls">
+    <button id="shuffleAll" class="primary">🔀 Shuffle All</button>
+    <button id="checkAll">✅ Check All</button>
+    <button id="resetAll" class="danger">↻ Reset All</button>
+    <button id="edit" class="ghost">✏️ Edit (OSJ)</button>
+    <button id="exportJson" class="ghost">⬇️ Export JSON</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--bd);border-radius:14px;cursor:pointer;">
+      ⬆️ Import JSON
+      <input id="importJson" type="file" accept="application/json" style="display:none"/>
+    </label>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Modal Editor -->
+<div class="modal" id="modal">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Editor (OSJ/JSON): Titles, Items, Main Title, Watermark</div>
+      <button id="closeModal">✖</button>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="inputMainTitle">Main Title</label>
+        <input type="text" id="inputMainTitle" placeholder="Order Trainer – 8×6"/>
+      </div>
+      <div class="field">
+        <label for="inputWatermark">Watermark</label>
+        <input type="text" id="inputWatermark" placeholder="MADE BY DR MOHAMED ELSHAHAWY"/>
+      </div>
+    </div>
+
+    <div class="editor-grid" id="editorGrid">
+      <!-- Editor boxes -->
+    </div>
+
+    <div class="field">
+      <label for="jsonArea">Raw JSON (optional)</label>
+      <textarea id="jsonArea" spellcheck="false"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button id="loadFromForm" class="ghost">⮐ Preview JSON</button>
+      <button id="applyJsonForm" class="primary">💾 Save & Apply (from form)</button>
+      <button id="applyRawJson" class="ghost">⚙️ Apply Raw JSON</button>
+      <button id="closeModal2" class="danger">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_CONFIG = {
+  "mainTitle": "Order Trainer – 8×6",
+  "watermark": "MADE BY DR MOHAMED ELSHAHAWY",
+  "topics": [
+    {
+      "title": "Reise",
+      "items": [
+        "positive Aspekte ✨",
+        "hat Arbeit 💼",
+        "Südafrika in den Bergen 🏔️🇿🇦",
+        "selbstständig 🧑‍💻",
+        "alle Daten 📊",
+        "Fotojournalist 📸"
+      ]
+    },
+    {
+      "title": "Klassische Musik",
+      "items": [
+        "Teuer",
+        "Ausdauer",
+        "Die Leute bezahlen nicht genung",
+        "Musikstück – Lesestücke",
+        "Musik Alphabet buchstabieren",
+        "Andere Rolle aus tauch"
+      ]
+    },
+    {
+      "title": "Arbeitsdruck",
+      "items": [
+        "Kindheit.",
+        "sich Rat zu holen.",
+        "Eigene Fähigkeiten glauben.",
+        "Einzu schätzen.",
+        "(Schlechte / Falsche) Entscheidung.",
+        "Krankenheiten zu ertragen."
+      ]
+    },
+    {
+      "title": "Erklärfilm machen",
+      "items": [
+        "Leichter verstehen.",
+        "viel gelesen werden.",
+        "zufällig.",
+        "Viele Informationen.",
+        "Private Firma",
+        "Wenige Freizeit."
+      ]
+    },
+    {
+      "title": "Box 5",
+      "items": [
+        "Option 5.1",
+        "Option 5.2",
+        "Option 5.3",
+        "Option 5.4",
+        "Option 5.5",
+        "Option 5.6"
+      ]
+    },
+    {
+      "title": "Box 6",
+      "items": [
+        "Option 6.1",
+        "Option 6.2",
+        "Option 6.3",
+        "Option 6.4",
+        "Option 6.5",
+        "Option 6.6"
+      ]
+    },
+    {
+      "title": "Box 7",
+      "items": [
+        "Option 7.1",
+        "Option 7.2",
+        "Option 7.3",
+        "Option 7.4",
+        "Option 7.5",
+        "Option 7.6"
+      ]
+    },
+    {
+      "title": "Box 8",
+      "items": [
+        "Option 8.1",
+        "Option 8.2",
+        "Option 8.3",
+        "Option 8.4",
+        "Option 8.5",
+        "Option 8.6"
+      ]
+    }
+  ]
+};
+const STORAGE_KEY = "orderTrainer_8x6_config_v2";
+let config = loadConfig();
+let originalOrders = config.topics.map(t => [...t.items]);
+const grid = document.getElementById('grid');
+
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      validateConfig(parsed);
+      return parsed;
+    }
+  }catch(e){ console.warn("Fallback to default config:", e.message); }
+  return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+}
+function saveConfig(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); }
+function validateConfig(c){
+  if(!c.topics || c.topics.length !== 8) throw new Error("Config must contain exactly 8 boxes.");
+  c.topics.forEach(t => { if(!t.items || t.items.length !== 6) throw new Error("Each box must have 6 items."); });
+}
+
+function createBox(topic, index){
+  const box = document.createElement('div');
+  box.className = 'box';
+  const title = document.createElement('div');
+  title.className = 'title';
+  title.textContent = `${index+1}. ${topic.title}`;
+  const list = document.createElement('div');
+  list.className = 'list';
+  list.id = 'list-' + index;
+  box.appendChild(title);
+  box.appendChild(list);
+  grid.appendChild(box);
+  topic.items.forEach(item => list.appendChild(createItem(item)));
+}
+function createItem(text){
+  const item = document.createElement('div'); item.className = 'item'; item.draggable = true;
+  const idx = document.createElement('div'); idx.className = 'idx'; idx.textContent = '';
+  const label = document.createElement('div'); label.textContent = text; label.style.fontWeight = '700';
+  item.appendChild(idx); item.appendChild(label);
+  item.addEventListener('dragstart', ()=> item.classList.add('dragging'));
+  item.addEventListener('dragend', ()=> item.classList.remove('dragging'));
+  return item;
+}
+function enableDnD(){
+  document.querySelectorAll('.list').forEach(list => {
+    list.addEventListener('dragover', e => {
+      e.preventDefault();
+      const dragging = document.querySelector('.dragging');
+      if(!dragging || dragging.parentElement !== list) return;
+      const after = getDragAfterElement(list, e.clientY);
+      if(after == null) list.appendChild(dragging); else list.insertBefore(dragging, after);
+      refreshIndices(list);
+    });
+    refreshIndices(list);
+  });
+}
+function refreshIndices(list){ [...list.children].forEach((child,i)=> child.querySelector('.idx').textContent = i+1 ); }
+function getDragAfterElement(container, y){
+  const els = [...container.querySelectorAll('.item:not(.dragging)')];
+  return els.reduce((closest,child)=>{
+    const rect = child.getBoundingClientRect(); const offset = y - rect.top - rect.height/2;
+    if(offset < 0 && offset > closest.offset){ return {offset, element: child}; } return closest;
+  }, {offset: Number.NEGATIVE_INFINITY}).element;
+}
+function shuffle(array){ for(let i=array.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } }
+function shuffleAll(){
+  config.topics.forEach((topic, idx) => {
+    const list = document.getElementById('list-'+idx);
+    const texts = [...list.children].map(li => li.querySelector('div:nth-child(2)').textContent);
+    shuffle(texts); list.innerHTML=''; texts.forEach(t => list.appendChild(createItem(t)));
+  });
+  enableDnD(); clearState();
+}
+function checkAll(){
+  config.topics.forEach((topic, idx) => {
+    const list = document.getElementById('list-'+idx);
+    const items = [...list.children].map(li => li.querySelector('div:nth-child(2)').textContent);
+    items.forEach((t,i)=>{
+      const el = list.children[i];
+      const ok = (t === originalOrders[idx][i]);
+      el.classList.toggle('correct', ok); el.classList.toggle('incorrect', !ok);
+    });
+  });
+}
+function resetAll(){
+  grid.innerHTML='';
+  config.topics.forEach((topic, idx) => {
+    topic.items = [...originalOrders[idx]];
+    createBox(topic, idx);
+  });
+  enableDnD(); clearState();
+}
+function clearState(){ document.querySelectorAll('.item').forEach(el => el.classList.remove('correct','incorrect')); }
+function render(){
+  document.getElementById('mainTitle').textContent = config.mainTitle || "Order Trainer – 8×6";
+  document.getElementById('wmText').textContent = config.watermark || "";
+  grid.innerHTML = "";
+  config.topics.forEach((t,i)=>createBox(t,i));
+  enableDnD();
+  shuffleAll();
+}
+function init(){
+  render();
+  document.getElementById('shuffleAll').addEventListener('click', shuffleAll);
+  document.getElementById('checkAll').addEventListener('click', checkAll);
+  document.getElementById('resetAll').addEventListener('click', resetAll);
+  document.getElementById('edit').addEventListener('click', openEditor);
+  document.getElementById('exportJson').addEventListener('click', exportJson);
+  document.getElementById('importJson').addEventListener('change', importJson);
+}
+init();
+
+// -------- Editor --------
+const modal = document.getElementById('modal');
+const modalBackdrop = document.getElementById('modalBackdrop');
+const closeModal = document.getElementById('closeModal');
+const closeModal2 = document.getElementById('closeModal2');
+const editorGrid = document.getElementById('editorGrid');
+const inputMainTitle = document.getElementById('inputMainTitle');
+const inputWatermark = document.getElementById('inputWatermark');
+const jsonArea = document.getElementById('jsonArea');
+const loadFromForm = document.getElementById('loadFromForm');
+const applyJsonForm = document.getElementById('applyJsonForm');
+const applyRawJson = document.getElementById('applyRawJson');
+
+function openEditor(){
+  inputMainTitle.value = config.mainTitle || "";
+  inputWatermark.value = config.watermark || "";
+  buildEditorBoxes();
+  jsonArea.value = JSON.stringify(config, null, 2);
+  modal.classList.add('open');
+}
+function buildEditorBoxes(){
+  editorGrid.innerHTML = "";
+  config.topics.forEach((t, i) => {
+    const box = document.createElement('div');
+    box.className = 'editor-box';
+    box.innerHTML = `
+      <h3>Box ${i+1}</h3>
+      <div class="field">
+        <label>Titel</label>
+        <input type="text" data-type="title" data-index="${i}" value="${escapeHtml(t.title)}"/>
+      </div>
+      <div class="field">
+        <label>Items (6)</label>
+        ${t.items.map((it, j) => `
+          <input type="text" data-type="item" data-index="${i}" data-item="${j}" value="${escapeHtml(it)}"/>
+        `).join("")}
+      </div>
+    `;
+    editorGrid.appendChild(box);
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function collectFormToJson(){
+  const next = JSON.parse(JSON.stringify(config));
+  next.mainTitle = inputMainTitle.value.trim() || "Order Trainer – 8×6";
+  next.watermark = inputWatermark.value.trim();
+  editorGrid.querySelectorAll('input[data-type="title"]').forEach(inp => {
+    const i = Number(inp.getAttribute('data-index'));
+    next.topics[i].title = inp.value.trim() || `Box ${i+1}`;
+  });
+  editorGrid.querySelectorAll('input[data-type="item"]').forEach(inp => {
+    const i = Number(inp.getAttribute('data-index')); const j = Number(inp.getAttribute('data-item'));
+    next.topics[i].items[j] = inp.value.trim() || `Option ${i+1}.${j+1}`;
+  });
+  validateConfig(next);
+  return next;
+}
+loadFromForm.addEventListener('click', () => {
+  try{ jsonArea.value = JSON.stringify(collectFormToJson(), null, 2); }
+  catch(e){ alert("Error: " + e.message); }
+});
+applyJsonForm.addEventListener('click', () => {
+  try{
+    const next = collectFormToJson(); // <-- Always save from the form
+    config = next;
+    originalOrders = config.topics.map(t => [...t.items]);
+    saveConfig(); render(); modal.classList.remove('open');
+  }catch(e){ alert("Save error: " + e.message); }
+});
+applyRawJson.addEventListener('click', () => {
+  try{
+    const raw = jsonArea.value.trim(); if(!raw) throw new Error("JSON textarea is empty.");
+    const next = JSON.parse(raw); validateConfig(next);
+    config = next;
+    originalOrders = config.topics.map(t => [...t.items]);
+    saveConfig(); render(); modal.classList.remove('open');
+  }catch(e){ alert("JSON Error: " + e.message); }
+});
+[closeModal, closeModal2, modalBackdrop].forEach(el => el.addEventListener('click', () => modal.classList.remove('open')));
+
+// -------- Import/Export --------
+function exportJson(){
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(config, null, 2));
+  const dl = document.createElement('a'); dl.setAttribute('href', dataStr); dl.setAttribute('download', 'order_trainer_8x6_config.json'); dl.click();
+}
+function importJson(e){
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const next = JSON.parse(ev.target.result); validateConfig(next);
+      config = next; originalOrders = config.topics.map(t => [...t.items]); saveConfig(); render();
+      alert("Imported successfully ✅");
+    }catch(err){ alert("Import error: " + err.message); }
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>
